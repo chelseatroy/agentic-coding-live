@@ -88,3 +88,6 @@ the brief ("does the visual show the claim without reading?") and revises.
 - Is 15 the right default? It could live in `theme.css` or a per-deck setting
   instead of being hardcoded.
 - Which building blocks come first?
+- Do SVG `<text>` labels count toward the budget? Measured 2026-11-02: slide 4
+  of `decks/unbounded-contexts` is 55 words with them and 15 without, so
+  counting them flags the deck's most visual slide.
