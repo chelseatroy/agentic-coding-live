@@ -1,0 +1,90 @@
+# Plan: Making generated slides visual, not wordy
+
+Status: **drafted, awaiting Chelsea's confirmation; not yet implemented**
+Follows: the "Session five" item in `2026-09-01-slide-deck-generalization-plan.md`
+Decision recorded: 2026-11-02 (brainstorm the day before session five)
+
+## The problem (Chelsea, 2026-10-06)
+
+Building and presenting decks works well. But when Claude writes the slides, they
+come out wordy. Chelsea wants slides that are clear visualizations: they represent
+a concept accurately and help people understand it through color, shape, size and
+juxtaposition.
+
+## Why it happens
+
+When Claude starts a deck, all it has to work from is the template (a section label
+plus an `h2`). The only patterns it can copy from the existing deck are text boxes:
+`slide-body`, `tip-box`, `bullets`, `detect-box`. `decks/unbounded-contexts` has
+about 49 `<li>` and 11 `<svg>`. Text is the easiest path, so that's what Claude
+writes.
+
+## Chosen approach: three parts that support each other
+
+Options considered on 2026-11-02: (1) word budget, (2) visual building blocks,
+(3) brief before building, (4) screenshot self-critique, (5) examples plus a
+guidance doc. **Chosen: 1 + 2 + 3.** 4 is a stretch goal. 5 isn't done on its own
+because guidance alone gets ignored, though parts of it show up inside 2 and 3.
+
+### Part 1: word budget, a warning only (Chelsea's call, 2026-11-02)
+
+- `build.js` counts the words visible on each slide. It excludes `aside.notes`,
+  `<script>`, `<style>` and markup.
+- If a slide is over budget (default **15 words**), the build prints a warning
+  naming the slide (its id plus a snippet of its heading) and the word count.
+- **The build still succeeds** and writes the output file, so it exits 0. It never
+  blocks.
+- Per-slide opt-out for slides that are deliberately text-heavy (quotes, the
+  existing `text-heavy` slide): an attribute such as `data-words="ok"` silences the
+  warning. *Exact attribute name still to decide.*
+- Verify loop: a fixture deck with one slide over budget, one under, and one opted
+  out. The test asserts the warning text, that it appears only for the right slide,
+  and that the output file was still written. Live beat: run it against
+  `decks/unbounded-contexts` and look at which slides get flagged.
+
+### Part 2: visual building blocks in `mechanics/`
+
+- A small set of reusable layouts, styled only through the theme's CSS custom
+  properties, so they recolor with each deck. Proposed starting set (*to trim or
+  extend with Chelsea*):
+  - **compare**: two things side by side, with the difference made visible
+  - **flow**: steps or stages joined by arrows
+  - **scale**: size stands for quantity (bars or circles in proportion)
+  - **overlap**: Venn-style shared and unshared regions
+- Each block takes a handful of words as labels, not sentences.
+- The template gets one commented example of each, so Claude sees visual patterns
+  right next to the text ones.
+- Verify loop: a fixture deck that uses each block. Tests check that it renders,
+  picks up theme colors, and that sizes for the "scale" block are in the right
+  proportions.
+
+### Part 3: brief before building (a process, not code)
+
+- Before writing slide HTML, Claude writes a per-deck `brief.md`. For each slide it
+  covers: **the one claim**, and **the visual encoding** (what color, size, shape or
+  position stands for). Example: "size = number of tokens; color = who wrote it."
+- Chelsea approves the brief, then Claude builds the slides from it.
+- Lives in a new `agent-tools/processes/making_slides.md`, pointed to from
+  `CLAUDE.md`. It also covers: words go in the notes, one idea per slide, and the
+  word budget warning is a prompt to rethink the slide, not just trim it.
+- The deck template gets a `brief.md` stub.
+
+### Stretch (Part 4): Claude looks at what it built
+
+Playwright screenshots each built slide. Claude critiques the screenshots against
+the brief ("does the visual show the claim without reading?") and revises.
+
+## Suggested session order
+
+1. Word budget: red then green, then run it on the real deck (the reveal beat).
+2. One or two building blocks: rebuild a flagged slide with them.
+3. Process doc plus brief: try it on a new mini-deck.
+4. Stretch: screenshot critique.
+
+## Open questions
+
+- Opt-out attribute name (`data-words="ok"`?), and whether to allow a per-slide
+  number (`data-words="30"`).
+- Is 15 the right default? It could live in `theme.css` or a per-deck setting
+  instead of being hardcoded.
+- Which building blocks come first?
