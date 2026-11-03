@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fixture Deck Word Budget</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="../../../mechanics/mechanics.css">
+</head>
+<body>
+
+<!--
+  Word budget fixture. Each slide's audience-visible word count is noted
+  above it. Budget is 15; 16+ warns. Expected warnings: s-over, s-nested, s-svg.
+-->
+
+<!-- 8 words: no warning -->
+<div class="slide active" id="s-under">
+  <div class="section-label">Under</div>
+  <h2>A short slide with only seven words</h2>
+</div>
+
+<!-- exactly 15 words: no warning (boundary) -->
+<div class="slide" id="s-at-limit">
+  <div class="section-label">Limit</div>
+  <h2>Exactly fifteen words</h2>
+  <p>This paragraph brings the total count right up to the budget</p>
+</div>
+
+<!-- 16 words: warning -->
+<div class="slide" id="s-over">
+  <div class="section-label">Over</div>
+  <h2>Too many words here</h2>
+  <p>This paragraph pushes the slide one word past the word budget</p>
+</div>
+
+<!-- 30 words, opted out: no warning -->
+<div class="slide" id="s-opted-out" data-words="ok">
+  <div class="section-label">Quote</div>
+  <blockquote>The best slides say one thing clearly and let the speaker carry the rest, but sometimes a quotation must appear in full so the audience can read every word.</blockquote>
+</div>
+
+<!-- 5 visible words; everything else is hidden from the audience: no warning -->
+<div class="slide" id="s-hidden-text" title="this title attribute holds many words that the audience never sees on screen">
+  <div class="section-label">Hidden</div>
+  <h2>Only four visible words</h2>
+  <!-- an html comment with plenty of words that nobody in the audience will ever read -->
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=" alt="alt text with a long description of the picture for screen readers only">
+  <style>
+    /* a stylesheet comment with several words that are never shown */
+    #s-hidden-text h2 { letter-spacing: 0.01em; }
+  </style>
+  <script>
+    // a script comment with words the audience cannot see
+    var hiddenWords = "one two three four five six seven eight nine ten eleven twelve";
+  </script>
+  <aside class="notes">These speaker notes are deliberately long. They hold the words the speaker says out loud, which is exactly where wordy text belongs, so none of these words should ever count toward the visible budget of the slide.</aside>
+</div>
+
+<!-- 20 words across nested elements: warning -->
+<div class="slide" id="s-nested">
+  <div class="section-label">Nested</div>
+  <h2>Words inside nested markup</h2>
+  <div class="slide-body">
+    <div class="col">
+      <ul>
+        <li>Alpha item with <span>three more</span> words</li>
+        <li>Beta item counts too</li>
+      </ul>
+    </div>
+    <div class="col">
+      <p>Second column adds five words</p>
+    </div>
+  </div>
+</div>
+
+<!-- 6 body words + 12 SVG label words = 18: warning -->
+<div class="slide" id="s-svg">
+  <div class="section-label">Diagram</div>
+  <h2>Labels count too</h2>
+  <p>Two more</p>
+  <svg viewBox="0 0 400 200" width="400" height="200">
+    <text x="10" y="40">Input arrives here</text>
+    <text x="10" y="80">Model reads context</text>
+    <text x="10" y="120">Output goes back</text>
+    <text x="10" y="160">to the user</text>
+  </svg>
+</div>
+
+<!-- 12 words; entity symbols are not words: no warning -->
+<div class="slide" id="s-entities">
+  <div class="section-label">Symbols</div>
+  <h2>Arrows &rarr; and dashes &mdash; are not words</h2>
+  <p>Cats &amp; dogs make five words</p>
+</div>
+
+<div id="slide-time"></div>
+
+<div id="notes-panel">
+  <div id="notes-controls">
+    <button onclick="adjustNotesFontSize(-2)">A-</button>
+    <button onclick="adjustNotesFontSize(2)">A+</button>
+  </div>
+  <div id="notes-content"></div>
+</div>
+
+<div id="nav">
+  <button onclick="goTo(current-1)">&larr; prev</button>
+  <span id="counter">1 / 8</span>
+  <button onclick="goTo(current+1)">next &rarr;</button>
+  <button id="notes-btn" onclick="toggleNotes()" title="Toggle speaking notes (N)">notes [N]</button>
+</div>
+
+<script src="../../../mechanics/mechanics.js" defer></script>
+</body>
+</html>
