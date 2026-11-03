@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Curse of Unbounded Contexts (visual)</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="../../mechanics/mechanics.css">
+<style>
+
+/* Visual-first redesign of decks/unbounded-contexts under the 15-word
+   budget. Same slides, same order, same speaker notes; the words moved
+   into the notes and the slides carry the idea through color, shape,
+   size and position. */
+
+/* per-section accent colors */
+.blue   .section-label { color: #2a5fd4; }
+.orange .section-label { color: #c95f2e; }
+.green  .section-label { color: #2a8a5a; }
+.purple .section-label { color: #7050c8; }
+
+/* title slide */
+.slide.title-slide {
+  justify-content: center;
+  align-items: flex-start;
+  background: linear-gradient(135deg, #eef1fb 0%, #e4eaf8 100%);
+}
+.slide.title-slide .main-title {
+  font-size: 4.2rem; font-weight: 700; color: #0e1420;
+  line-height: 1.15; max-width: 16ch;
+}
+.slide.title-slide .subtitle { font-size: 1.9rem; color: #4060a8; margin-top: 0.8rem; }
+.slide.title-slide .presenter { font-size: 1.35rem; color: #7080a8; margin-top: 2rem; }
+
+/* fewer words, so headings can be big */
+h2 {
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: #0e1420;
+  line-height: 1.15;
+}
+
+/* every diagram fills the space the text used to take */
+.slide-body { align-items: center; }
+.slide-body > h2 { align-self: flex-start; }
+svg.viz {
+  width: 100%;
+  max-height: 64vh;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+/* the blinking cursor, used on the curse and close slides */
+.cursor-box {
+  background: #eef1fb;
+  border: 2px solid #b0bcd8;
+  border-radius: 12px;
+  width: 16rem;
+  height: 11rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cursor-box .blink-cursor { font-size: 4rem; color: #2a5fd4; font-family: monospace; }
+
+.split {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3rem;
+  align-items: center;
+  width: 100%;
+}
+
+.close-line { font-size: 3.4rem; line-height: 1.2; max-width: 18ch; }
+.close-line .soft { color: #7080a8; font-weight: 400; }
+
+@media print {
+  .slide.title-slide { background: white !important; }
+  h2 { color: #111 !important; font-size: 1.6rem !important; }
+  svg.viz { max-height: none; }
+}
+
+</style>
+</head>
+<body>
+
+
+<!-- ═══ TITLE ═══ -->
+<div class="slide blue title-slide active" id="s1">
+  <div class="slide-body" style="align-items:flex-start">
+    <p class="main-title">The Curse of Unbounded Contexts</p>
+    <p class="subtitle">Using Domains as LLM Consumers</p>
+    <p class="presenter">Chelsea Troy</p>
+  </div>
+  <aside class="notes">
+    Hi everyone. My name is Chelsea Troy. I work as an ML Ops engineer, but I teach CS masters' students, and in those two capacities I've done, and researched, and seen a lot of the ways that LLMs get incorporated into production software engineering.
+  </aside>
+</div>
+
+
+<!-- ═══ EXAMPLES HOOK ═══
+     Left: the wrong meaning, caught after three turns.
+     Right: one green constraint, 37 grey messages, a red violation. -->
+<div class="slide blue" id="s1b">
+  <div class="section-label">Examples</div>
+  <div class="slide-body">
+    <svg class="viz" viewBox="0 0 1000 460">
+      <!-- left: vocabulary mismatch -->
+      <rect x="20" y="30" width="300" height="60" rx="18" fill="#dde4f4"/>
+      <text x="170" y="69" text-anchor="middle" font-size="26" fill="#1a2060">optimize the model</text>
+      <rect x="150" y="120" width="300" height="60" rx="18" fill="#fbe6dc" stroke="#c95f2e" stroke-width="2"/>
+      <text x="280" y="159" text-anchor="middle" font-size="26" fill="#7a3a1a">Django ORM</text>
+      <text x="420" y="162" text-anchor="middle" font-size="30" fill="#c95f2e" font-weight="700">✗</text>
+      <rect x="20" y="210" width="260" height="60" rx="18" fill="#2a5fd4"/>
+      <text x="150" y="249" text-anchor="middle" font-size="26" fill="white" font-weight="700">ML pipeline!</text>
+      <rect x="150" y="300" width="300" height="60" rx="18" fill="#ddf0e5" stroke="#2a8a5a" stroke-width="2"/>
+      <text x="300" y="342" text-anchor="middle" font-size="32" fill="#2a8a5a" font-weight="700">✓</text>
+
+      <line x1="500" y1="20" x2="500" y2="440" stroke="#d0d8f0" stroke-width="2"/>
+
+      <!-- right: constraint buried -->
+      <rect x="540" y="30" width="260" height="60" rx="18" fill="#2a8a5a"/>
+      <text x="670" y="69" text-anchor="middle" font-size="26" fill="white" font-weight="700">no exceptions</text>
+      <rect x="540" y="108" width="90" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="787" y="115" width="143" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="122" width="196" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="821" y="129" width="109" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="136" width="162" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="715" y="143" width="215" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="150" width="128" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="749" y="157" width="181" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="164" width="94" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="783" y="171" width="147" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="178" width="200" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="817" y="185" width="113" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="192" width="166" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="711" y="199" width="219" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="206" width="132" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="745" y="213" width="185" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="220" width="98" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="779" y="227" width="151" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="234" width="204" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="813" y="241" width="117" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="248" width="170" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="707" y="255" width="223" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="262" width="136" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="741" y="269" width="189" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="276" width="102" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="775" y="283" width="155" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="290" width="208" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="809" y="297" width="121" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="304" width="174" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="703" y="311" width="227" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="318" width="140" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="737" y="325" width="193" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="332" width="106" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="771" y="339" width="159" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="346" width="212" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="805" y="353" width="125" height="4" rx="2" fill="#c7cde0"/>
+      <rect x="540" y="360" width="178" height="4" rx="2" fill="#c7cde0"/>
+      <text x="975" y="250" text-anchor="end" font-size="44" fill="#9aa3bd" font-weight="700">37</text>
+      <rect x="680" y="370" width="270" height="60" rx="18" fill="#c95f2e"/>
+      <text x="800" y="409" text-anchor="middle" font-size="26" fill="white" font-weight="700">try/except</text>
+      <text x="925" y="412" text-anchor="middle" font-size="30" fill="white" font-weight="700">✗</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    In that work, I notice a pattern. LLM-assisted work starts off going well — and then, gradually, progressively, goes sideways in ways that are hard to name in the moment. You just notice that the suggestions are getting off, or you're spending more time correcting than building, or you keep typing some version of "no, that's not what I meant."
+
+    I want to show you two examples right at the top so you know exactly what I'm talking about. On the left: you ask about "the model." You know what you mean. The LLM picks a meaning too, confidently. It's the wrong one. Three messages before you're back on track. On the right: you set a constraint at message 3. Clear, explicit, well-stated. Thirty-seven messages later, the LLM is violating it. Not because it forgot. Because the constraint got buried under everything else.
+
+    I think we can apply a framework from domain-driven design — specifically, bounded contexts — to these problems, and look to it for concrete practices for fixing them.
+  </aside>
+</div>
+
+
+<!-- ═══ WHAT IS A BOUNDED CONTEXT ═══
+     Crisp inside the boundary, blurred outside it. -->
+<div class="slide blue" id="s2">
+  <div class="section-label">Setup</div>
+  <div class="slide-body">
+    <h2>A semantic boundary</h2>
+    <svg class="viz" viewBox="0 0 900 380">
+      <defs>
+        <filter id="s2-blur"><feGaussianBlur stdDeviation="2.4"/></filter>
+      </defs>
+      <g filter="url(#s2-blur)" fill="#9aa3bd" font-style="italic">
+        <text x="40"  y="90"  font-size="34">token?</text>
+        <text x="730" y="330" font-size="34">model?</text>
+        <text x="90"  y="300" font-size="56">?</text>
+        <text x="780" y="110" font-size="48">?</text>
+        <text x="150" y="190" font-size="30">?</text>
+        <text x="720" y="220" font-size="36">?</text>
+      </g>
+      <rect x="230" y="40" width="440" height="300" rx="26" fill="#eef1fb" stroke="#2a5fd4" stroke-width="4"/>
+      <rect x="370" y="20" width="160" height="42" rx="10" fill="#2a5fd4"/>
+      <text x="450" y="49" text-anchor="middle" font-size="24" font-weight="700" fill="white">Billing</text>
+      <text x="450" y="170" text-anchor="middle" font-size="40" fill="#0e1420"><tspan font-weight="700">token</tspan><tspan fill="#8090b8"> = </tspan><tspan fill="#2a5fd4">JWT</tspan></text>
+      <text x="450" y="270" text-anchor="middle" font-size="40" fill="#0e1420"><tspan font-weight="700">model</tspan><tspan fill="#8090b8"> = </tspan><tspan fill="#2a5fd4">pipeline</tspan></text>
+    </svg>
+  </div>
+  <aside class="notes">
+    A bounded context is a concept from domain-driven design — specifically from Eric Evans's work. The core idea is that you can draw a boundary around a region of your system, and inside that boundary, terms have precise, agreed-upon meanings. "Customer" means one specific thing here. "Order" means one specific thing here. You've established a ubiquitous language — a shared vocabulary that everyone working inside that context uses consistently.
+
+    Here's the crucial flip side: you explicitly do NOT assume that vocabulary transfers outside the boundary. Adjacent systems, adjacent teams, can use the same words to mean completely different things. That's not a problem — it's expected. The problem only arises when you forget the boundaries exist and act like "Customer" in Billing is the same object as "Customer" in Sales.
+
+    I want to spend two more slides on this because the concrete example makes the whole rest of the talk much clearer.
+  </aside>
+</div>
+
+
+<!-- ═══ CUSTOMER EXAMPLE ═══
+     One word fans out into three different shapes. -->
+<div class="slide blue" id="s3">
+  <div class="section-label">Setup</div>
+  <div class="slide-body">
+    <h2>Same word, three models</h2>
+    <svg class="viz" viewBox="0 0 900 420">
+      <text x="450" y="58" text-anchor="middle" font-size="48" font-weight="700" fill="#0e1420">Customer</text>
+      <g stroke="#9aa3bd" stroke-width="3" fill="none">
+        <path d="M410,80 C300,120 180,120 150,150"/>
+        <path d="M450,80 L450,150"/>
+        <path d="M490,80 C600,120 720,120 750,150"/>
+      </g>
+      <!-- Sales: a funnel -->
+      <circle cx="150" cy="250" r="92" fill="#dde4f4" stroke="#2a5fd4" stroke-width="3"/>
+      <polygon points="95,205 205,205 165,255 165,290 135,300 135,255" fill="#2a5fd4"/>
+      <circle cx="120" cy="190" r="7" fill="#2a5fd4"/><circle cx="150" cy="183" r="7" fill="#2a5fd4"/><circle cx="180" cy="190" r="7" fill="#2a5fd4"/>
+      <!-- Shipping: a box -->
+      <circle cx="450" cy="250" r="92" fill="#ddf0e5" stroke="#2a8a5a" stroke-width="3"/>
+      <polygon points="390,225 450,200 510,225 450,250" fill="#5bbf8a"/>
+      <polygon points="390,225 450,250 450,310 390,285" fill="#2a8a5a"/>
+      <polygon points="510,225 450,250 450,310 510,285" fill="#1f6a45"/>
+      <!-- Billing: a card -->
+      <circle cx="750" cy="250" r="92" fill="#fbe6dc" stroke="#c95f2e" stroke-width="3"/>
+      <rect x="685" y="210" width="130" height="84" rx="10" fill="#c95f2e"/>
+      <rect x="685" y="226" width="130" height="14" fill="#7a3a1a"/>
+      <rect x="700" y="256" width="26" height="20" rx="3" fill="#f3c9b4"/>
+      <text x="150" y="395" text-anchor="middle" font-size="32" font-weight="700" fill="#2a5fd4">Sales</text>
+      <text x="450" y="395" text-anchor="middle" font-size="32" font-weight="700" fill="#2a8a5a">Shipping</text>
+      <text x="750" y="395" text-anchor="middle" font-size="32" font-weight="700" fill="#c95f2e">Billing</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    Here's the classic example. The word "Customer" appears everywhere in most software systems. But it doesn't mean the same thing in every part of those systems.
+
+    In Sales, a customer is a lead — someone with a pipeline stage, a lead score, a potential value. That object doesn't have a shipping address. It doesn't have a payment method. It has a probability of converting and a contact history.
+
+    In Shipping, the same word means something completely different: an address, an order record, a set of delivery preferences. Nobody in Shipping cares about lead scores. They care about whether the address is valid and what the return history looks like.
+
+    In Billing, it's a payment account — a tax ID, credit status, invoice history.
+
+    Domain-driven design's answer to this is not: pick one definition and force everyone to use it. That causes the same kind of pain as trying to write code that serves every use case with a single class. DDD says: let these diverge. They're three different models that happen to share a name in English. Own that. Name the contexts. Establish the vocabulary within each one deliberately. And — critically — don't assume vocabulary from one context means the same thing in another.
+
+    That's the payoff I want to talk about next.
+  </aside>
+</div>
+
+
+<!-- ═══ THE PAYOFF ═══
+     Top: precision flows. Bottom: two confident speakers, two meanings. -->
+<div class="slide blue" id="s4">
+  <div class="section-label">Setup</div>
+  <div class="slide-body">
+    <h2>The payoff</h2>
+    <svg class="viz" viewBox="0 0 900 420">
+      <g font-size="30" font-weight="700" text-anchor="middle">
+        <rect x="30"  y="20" width="230" height="70" rx="35" fill="#2a5fd4"/>
+        <text x="145" y="66" fill="white">terms</text>
+        <rect x="335" y="20" width="230" height="70" rx="35" fill="#2a8a5a"/>
+        <text x="450" y="66" fill="white">questions</text>
+        <rect x="640" y="20" width="230" height="70" rx="35" fill="#c95f2e"/>
+        <text x="755" y="66" fill="white">answers</text>
+      </g>
+      <g fill="#8090b8">
+        <polygon points="272,45 322,55 272,65"/>
+        <polygon points="577,45 627,55 577,65"/>
+      </g>
+      <line x1="40" y1="135" x2="860" y2="135" stroke="#d0d8f0" stroke-width="2"/>
+      <!-- two confident people, two different meanings -->
+      <circle cx="140" cy="300" r="34" fill="#4a5880"/>
+      <path d="M80,395 Q140,330 200,395 Z" fill="#4a5880"/>
+      <text x="140" y="250" text-anchor="middle" font-size="34" fill="#2a8a5a" font-weight="700">✓</text>
+      <rect x="210" y="170" width="200" height="110" rx="20" fill="#eef1fb" stroke="#2a5fd4" stroke-width="3"/>
+      <text x="310" y="212" text-anchor="middle" font-size="28" fill="#0e1420">customer</text>
+      <circle cx="310" cy="248" r="18" fill="#2a5fd4"/>
+      <circle cx="760" cy="300" r="34" fill="#4a5880"/>
+      <path d="M700,395 Q760,330 820,395 Z" fill="#4a5880"/>
+      <text x="760" y="250" text-anchor="middle" font-size="34" fill="#2a8a5a" font-weight="700">✓</text>
+      <rect x="490" y="170" width="200" height="110" rx="20" fill="#fbe6dc" stroke="#c95f2e" stroke-width="3"/>
+      <text x="590" y="212" text-anchor="middle" font-size="28" fill="#0e1420">customer</text>
+      <rect x="572" y="231" width="36" height="36" fill="#c95f2e"/>
+      <text x="450" y="245" text-anchor="middle" font-size="50" fill="#c95f2e" font-weight="700">≠</text>
+      <text x="450" y="390" text-anchor="middle" font-size="30" fill="#c95f2e" font-style="italic" font-weight="600">unacknowledged ambiguity</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The payoff of bounded contexts is really about scoped, coherent conversation. When you've established the ubiquitous language within a context — when you've said "in this team, 'Customer' means X" — you get precise conversations. Your questions are precise. The answers you get back are precise. And when you're working with someone from a different bounded context, you know to make the translation explicit. You don't assume that their "Customer" is your "Customer."
+
+    The key insight here — and I want to sit on this for a second because the rest of the talk depends on it — is that the problem isn't ambiguous words per se. Ambiguity is unavoidable. The problem is unacknowledged ambiguity. It's when both parties are confident they mean the same thing and they don't. That's where you get the really expensive bugs: the kind where everything looks correct on both sides of the integration and the data is silently wrong.
+
+    Keep that framing in mind: unacknowledged ambiguity. Because that's exactly what happens when you start working with LLMs without bounded context discipline.
+  </aside>
+</div>
+
+
+<!-- ═══ THE CURSE ═══
+     A cursor that invites typing; one conversation, five topics. -->
+<div class="slide orange" id="s5">
+  <div class="section-label">The Curse</div>
+  <div class="slide-body">
+    <h2>The interface invites unboundedness</h2>
+    <div class="split">
+      <div class="cursor-box"><span class="blink-cursor">▊</span></div>
+      <svg class="viz" viewBox="0 0 800 260">
+        <!-- widths proportional to message counts: 5, 1, 5, 7, 1 -->
+        <rect x="20"  y="90" width="200" height="70" fill="#2a5fd4"/>
+        <rect x="220" y="90" width="40"  height="70" fill="#8fa9e8"/>
+        <rect x="260" y="90" width="200" height="70" fill="#c95f2e"/>
+        <rect x="460" y="90" width="280" height="70" fill="#2a8a5a"/>
+        <rect x="740" y="90" width="40"  height="70" fill="#7050c8"/>
+        <g font-size="24" text-anchor="middle" fill="#2a3050">
+          <text x="120" y="200">debug</text>
+          <text x="240" y="72">arch</text>
+          <text x="360" y="200">redesign</text>
+          <text x="600" y="200">tests</text>
+          <text x="760" y="72">files</text>
+        </g>
+        <path d="M20,225 L20,240 L780,240 L780,225" stroke="#c95f2e" stroke-width="3" fill="none"/>
+        <text x="400" y="30" text-anchor="middle" font-size="28" font-weight="700" fill="#c95f2e">one conversation</text>
+      </svg>
+    </div>
+  </div>
+  <aside class="notes">
+    Here's the problem. LLMs, as they're currently presented to us, feel like one big infinite conversation. The interface is a text box and a blinking cursor. There's no tooling that teaches you context discipline. There's no prompt that says "wait, are you in the same domain as 10 messages ago?" There's nothing that surfaces when a conversation has grown so broad that it's lost coherence.
+
+    The blinking cursor is a UI affordance. It's there because the designers wanted you to feel invited to type. But it has this side effect of implying: this is a continuous, coherent context, and you should just keep adding to it. It doesn't say: scope this first. It doesn't say: establish your vocabulary. It says: keep going.
+
+    And so we get this pattern that I think most of us recognize. You open a conversation to debug a function. That surfaces an architecture question, which you ask. That leads you to think about test coverage, so you ask about that too. Then you remember a completely different file you've been meaning to look at, and you ask about that. Still one conversation. And you've just built a context that spans four different problem domains without establishing the vocabulary for any of them.
+
+    That's the curse. The interface creates unboundedness, and then we pay for it. Let me show you the four specific ways it costs us.
+  </aside>
+</div>
+
+
+<!-- ═══ FAILURE MODE 1: LANGUAGE MISMATCH ═══
+     One word, three meanings; you and the LLM each grab a different one. -->
+<div class="slide orange" id="s7">
+  <div class="section-label">Failure 1</div>
+  <div class="slide-body">
+    <h2>Language mismatch</h2>
+    <svg class="viz" viewBox="0 0 900 420">
+      <line x1="450" y1="210" x2="450" y2="70"  stroke="#2a8a5a" stroke-width="6"/>
+      <line x1="450" y1="210" x2="200" y2="350" stroke="#c95f2e" stroke-width="6"/>
+      <line x1="450" y1="210" x2="700" y2="350" stroke="#c7cde0" stroke-width="3" stroke-dasharray="8,6"/>
+      <circle cx="450" cy="210" r="80" fill="#eef1fb" stroke="#2a5fd4" stroke-width="4"/>
+      <text x="450" y="222" text-anchor="middle" font-size="38" font-weight="700" fill="#0e1420">model</text>
+      <rect x="330" y="20" width="240" height="64" rx="12" fill="#2a8a5a"/>
+      <text x="450" y="62" text-anchor="middle" font-size="28" font-weight="700" fill="white">ML pipeline</text>
+      <rect x="90" y="330" width="220" height="64" rx="12" fill="#c95f2e"/>
+      <text x="200" y="372" text-anchor="middle" font-size="28" font-weight="700" fill="white">ORM</text>
+      <rect x="590" y="330" width="220" height="64" rx="12" fill="#f3f4f8" stroke="#c7cde0" stroke-width="2"/>
+      <text x="700" y="372" text-anchor="middle" font-size="28" fill="#9aa3bd">view model</text>
+      <!-- who picked which -->
+      <rect x="590" y="40" width="100" height="44" rx="22" fill="#e1f2e8" stroke="#2a8a5a" stroke-width="2"/>
+      <text x="640" y="71" text-anchor="middle" font-size="24" font-weight="700" fill="#2a8a5a">you</text>
+      <rect x="30" y="250" width="100" height="44" rx="22" fill="#fbe6dc" stroke="#c95f2e" stroke-width="2"/>
+      <text x="80" y="281" text-anchor="middle" font-size="24" font-weight="700" fill="#c95f2e">LLM</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The first failure mode is language mismatch at the start. This is the most common one, and it's the most insidious because it's invisible. You ask about "the model": perfectly natural thing to say in an engineering conversation. You know exactly which model you mean. The LLM picks a meaning. Also confidently. Maybe it picks your ML pipeline because that's what it figures engineers mean in this kind of conversation. Maybe it picks the ORM layer because you mentioned a database two messages ago. Maybe it picks a view model because you showed it some React code.
+
+    Neither party flags the ambiguity. You're both confident. The LLM gives you a perfectly coherent response about the model as it understood it, and you read it through the lens of the model you meant. And it sounds... almost right? But the suggestions don't quite fit. They're solving a slightly different problem than you thought you asked. And you don't figure out why until you're three or four suggestions deep and have already integrated some of them into your thinking.
+
+    This is exactly what happens in inter-team software work too. Two teams use "Customer" all the time. They both know what it means. They both know the other team uses it. And nobody thinks to check whether they mean the same thing until there's a production incident.
+
+    Here's the fix.
+  </aside>
+</div>
+
+<div class="slide orange" id="s8b" data-extra-seconds="15">
+  <div class="slide-body" style="align-items:center;justify-content:center">
+    <img src="agentic-coding-skill.png" alt="Agentic coding skill" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 4px 24px rgba(0,0,0,0.12)">
+  </div>
+  <aside class="notes"></aside>
+</div>
+
+
+<!-- ═══ FM1 FIX: TERMINOLOGY BLOCK ═══
+     The definitions card sits before message one; everything after is aligned. -->
+<div class="slide orange" id="s8">
+  <div class="section-label">Fix 1</div>
+  <div class="slide-body">
+    <h2>Terminology block</h2>
+    <svg class="viz" viewBox="0 0 900 380">
+      <rect x="30" y="30" width="430" height="300" rx="18" fill="#e1f2e8" stroke="#2a8a5a" stroke-width="4"/>
+      <g font-size="32" fill="#0e1420">
+        <text x="60" y="115"><tspan font-weight="700">model</tspan><tspan fill="#2a8a5a"> = pipeline</tspan></text>
+        <text x="60" y="195"><tspan font-weight="700">feature</tspan><tspan fill="#2a8a5a"> = column</tspan></text>
+        <text x="60" y="275"><tspan font-weight="700">deployment</tspan><tspan fill="#2a8a5a"> = staging</tspan></text>
+      </g>
+      <!-- stopwatch -->
+      <circle cx="420" cy="42" r="36" fill="white" stroke="#2a8a5a" stroke-width="4"/>
+      <rect x="412" y="0" width="16" height="10" fill="#2a8a5a"/>
+      <text x="420" y="53" text-anchor="middle" font-size="26" font-weight="700" fill="#2a8a5a">30s</text>
+      <!-- the conversation that follows, all on the same page -->
+      <path d="M470,180 L540,180" stroke="#2a8a5a" stroke-width="4"/>
+      <polygon points="536,170 556,180 536,190" fill="#2a8a5a"/>
+      <g fill="#ddf0e5" stroke="#2a8a5a" stroke-width="2">
+        <rect x="580" y="40"  width="220" height="44" rx="16"/>
+        <rect x="660" y="100" width="220" height="44" rx="16"/>
+        <rect x="580" y="160" width="190" height="44" rx="16"/>
+        <rect x="660" y="220" width="220" height="44" rx="16"/>
+        <rect x="580" y="280" width="210" height="44" rx="16"/>
+      </g>
+    </svg>
+  </div>
+  <aside class="notes">
+    The fix is what I call a terminology block. Before you ask your first substantive question, write 3-5 lines defining the vocabulary that could be ambiguous in your context. You are literally writing the ubiquitous language of your bounded conversation. "In this conversation, 'model' means our scikit-learn inference pipeline. 'Feature' means a column in the feature store. 'Deployment' means a push to staging." Done. That's your context definition.
+
+    It takes 30 seconds. It takes less time than the first correction will. And it frames the entire conversation before any ambiguity has had a chance to propagate.
+
+    There's also a reactive version of this tip. If you didn't do the terminology block and you notice the first response doesn't quite fit — don't correct it immediately. Instead, ask: "What did you understand 'model' to mean in that answer?" Let it show you its vocabulary. You'll see the gap clearly in the answer. Then you correct it once, explicitly, and move forward with the vocabulary aligned.
+
+    The pattern I want to avoid is the one where you correct the surface-level answer — "no, not like that" — without fixing the underlying vocabulary mismatch. That just makes the LLM try harder to give you the same kind of answer. Fix the vocabulary first.
+  </aside>
+</div>
+
+
+<!-- ═══ FAILURE MODE 2: DETAIL LOSS ═══
+     Same-height context windows at msg 3, 10, 40: the green constraint's
+     share of the window shrinks (1/3, 1/10, 1/40). -->
+<div class="slide orange" id="s9">
+  <div class="section-label">Failure 2</div>
+  <div class="slide-body">
+    <h2>Constraints get buried</h2>
+    <svg class="viz" viewBox="0 0 900 400">
+      <rect x="80" y="40" width="130" height="280" rx="8" fill="#eef1fb" stroke="#9aa3bd" stroke-width="2"/>
+      <line x1="88" y1="133.3" x2="202" y2="133.3" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="88" y1="40.0" x2="202" y2="40.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <rect x="80" y="226.7" width="130" height="93.3" fill="#2a8a5a"/>
+      <text x="145" y="364" text-anchor="middle" font-size="32" font-weight="700" fill="#4a5880">3</text>
+      <rect x="270" y="40" width="130" height="280" rx="8" fill="#eef1fb" stroke="#9aa3bd" stroke-width="2"/>
+      <line x1="278" y1="264.0" x2="392" y2="264.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="278" y1="236.0" x2="392" y2="236.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="278" y1="208.0" x2="392" y2="208.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="278" y1="180.0" x2="392" y2="180.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="278" y1="152.0" x2="392" y2="152.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="278" y1="124.0" x2="392" y2="124.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="278" y1="96.0" x2="392" y2="96.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="278" y1="68.0" x2="392" y2="68.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <line x1="278" y1="40.0" x2="392" y2="40.0" stroke="#c7cde0" stroke-width="3.0"/>
+      <rect x="270" y="292.0" width="130" height="28.0" fill="#2a8a5a"/>
+      <text x="335" y="364" text-anchor="middle" font-size="32" font-weight="700" fill="#4a5880">10</text>
+      <rect x="460" y="40" width="130" height="280" rx="8" fill="#eef1fb" stroke="#9aa3bd" stroke-width="2"/>
+      <line x1="468" y1="306.0" x2="582" y2="306.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="299.0" x2="582" y2="299.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="292.0" x2="582" y2="292.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="285.0" x2="582" y2="285.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="278.0" x2="582" y2="278.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="271.0" x2="582" y2="271.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="264.0" x2="582" y2="264.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="257.0" x2="582" y2="257.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="250.0" x2="582" y2="250.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="243.0" x2="582" y2="243.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="236.0" x2="582" y2="236.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="229.0" x2="582" y2="229.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="222.0" x2="582" y2="222.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="215.0" x2="582" y2="215.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="208.0" x2="582" y2="208.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="201.0" x2="582" y2="201.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="194.0" x2="582" y2="194.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="187.0" x2="582" y2="187.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="180.0" x2="582" y2="180.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="173.0" x2="582" y2="173.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="166.0" x2="582" y2="166.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="159.0" x2="582" y2="159.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="152.0" x2="582" y2="152.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="145.0" x2="582" y2="145.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="138.0" x2="582" y2="138.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="131.0" x2="582" y2="131.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="124.0" x2="582" y2="124.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="117.0" x2="582" y2="117.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="110.0" x2="582" y2="110.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="103.0" x2="582" y2="103.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="96.0" x2="582" y2="96.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="89.0" x2="582" y2="89.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="82.0" x2="582" y2="82.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="75.0" x2="582" y2="75.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="68.0" x2="582" y2="68.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="61.0" x2="582" y2="61.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="54.0" x2="582" y2="54.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="47.0" x2="582" y2="47.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <line x1="468" y1="40.0" x2="582" y2="40.0" stroke="#c7cde0" stroke-width="1.8"/>
+      <rect x="460" y="313.0" width="130" height="7.0" fill="#2a8a5a"/>
+      <text x="525" y="364" text-anchor="middle" font-size="32" font-weight="700" fill="#4a5880">40</text>
+      <rect x="640" y="355" width="26" height="26" fill="#2a8a5a"/>
+      <text x="676" y="377" font-size="26" fill="#2a8a5a" font-weight="700">constraint</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The second failure mode is detail loss mid-conversation. This one feels different from language mismatch — it's not about ambiguous vocabulary, it's about constraints you've clearly stated being progressively overridden by the weight of everything else you've added since.
+
+    Here's the picture I want you to hold. You state a constraint at message 3. "Never use exceptions for flow control in this codebase." Clear, unambiguous. But as the conversation grows — architecture discussions, test examples, configuration questions — that constraint's relative weight in the context decreases. It's not gone. It's just getting buried under everything else, and by message 40, the LLM is suggesting exactly what you said not to do. Not because it forgot. Because the constraint's signal is now very low relative to the mass of everything else.
+
+    The chart I'm showing here isn't literal — we don't actually have a metric for constraint signal strength. But the shape is real. The longer the conversation, the more the early specific constraints get diluted by the general mass of later content.
+
+    This is actually a property of how attention works in these models. Every message competes for influence on the output. An early constraint competes with 37 later messages. It often loses.
+  </aside>
+</div>
+
+
+<!-- ═══ SESSION WITHOUT DISCIPLINE ═══
+     Segment widths are message counts; the constraint pin at msg 3,
+     the violation at msg 40. -->
+<div class="slide orange" id="s6">
+  <div class="section-label">Failure 2</div>
+  <div class="slide-body">
+    <h2>One session, many domains</h2>
+    <svg class="viz" viewBox="0 0 900 280">
+      <rect x="50"  y="110" width="100" height="60" fill="#2a5fd4"/>
+      <rect x="150" y="110" width="120" height="60" fill="#8fa9e8"/>
+      <rect x="270" y="110" width="140" height="60" fill="#c95f2e"/>
+      <rect x="410" y="110" width="140" height="60" fill="#2a8a5a"/>
+      <rect x="550" y="110" width="300" height="60" fill="#b8bfd2"/>
+      <line x1="100" y1="110" x2="100" y2="66" stroke="#2a8a5a" stroke-width="4"/>
+      <circle cx="100" cy="60" r="10" fill="#2a8a5a"/>
+      <text x="120" y="56" font-size="30" font-weight="700" fill="#2a8a5a">no exceptions</text>
+      <line x1="840" y1="170" x2="840" y2="214" stroke="#c95f2e" stroke-width="4"/>
+      <circle cx="840" cy="220" r="10" fill="#c95f2e"/>
+      <text x="820" y="262" text-anchor="end" font-size="30" font-weight="700" fill="#c95f2e">try/except ✗</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    Let me walk through a concrete version of what this looks like. You open a conversation to debug a data pipeline function. Fine. By message 6 you've pivoted to an architecture question about scale. That's a different domain. You've mentioned along the way — at message 3, let's say — that in this codebase you never use exceptions for flow control. Important constraint, stated clearly.
+
+    By message 12 you're redesigning the whole ingestion layer. Different domain again. You've asked it to write tests. You've asked it about a deployment configuration. And by message 40, when you get back to the implementation, the LLM is cheerfully suggesting try/except as a flow control mechanism. Exactly the thing you said never to do.
+
+    The constraint didn't disappear. It's still in the context window. It just got buried under thirty-seven messages worth of architecture discussion and test writing and deployment config, and its signal weight relative to everything else is now very low.
+
+    This is the curse in action. One conversation, many domains, no ubiquitous language established in any of them, constraints eroding under the weight of everything else. Let me break this down into four specific failure modes with names.
+  </aside>
+</div>
+
+
+<!-- ═══ FM2 FIX: CONSTRAINTS FIRST + RE-ANCHOR ═══
+     Grey dashed: signal decays. Green: each re-anchor restores it. -->
+<div class="slide orange" id="s10">
+  <div class="section-label">Fix 2</div>
+  <div class="slide-body">
+    <h2>Constraints first. Re-anchor later.</h2>
+    <svg class="viz" viewBox="0 0 900 340">
+      <line x1="60" y1="280" x2="860" y2="280" stroke="#9aa3bd" stroke-width="2"/>
+      <line x1="60" y1="20"  x2="60"  y2="280" stroke="#9aa3bd" stroke-width="2"/>
+      <polyline points="60,40.0 80,65.2 100,87.8 120,108.0 140,126.1 160,142.3 180,156.8 200,169.7 220,181.3 240,191.7 260,201.0 280,209.3 300,216.7 320,223.4 340,229.3 360,234.7 380,239.4 400,243.7 420,247.5 440,250.9 460,254.0 480,256.7 500,259.2 520,261.4 540,263.3 560,265.1 580,266.6 600,268.1 620,269.3 640,270.4 660,271.4 680,272.3 700,273.1 720,273.9 740,274.5 760,275.1 780,275.6 800,276.1 820,276.5 840,276.9" fill="none" stroke="#9aa3bd" stroke-width="4" stroke-dasharray="10,8"/>
+      <polyline points="60,40.0 80,65.2 100,87.8 120,108.0 140,126.1 160,142.3 180,156.8 200,169.7 220,181.3 240,191.7 260,201.0 280,209.3 300,216.7 320,223.4 340,229.3 360,234.7 380,239.4 400,243.7 400,40.0 420,65.2 440,87.8 460,108.0 480,126.1 500,142.3 520,156.8 540,169.7 560,181.3 580,191.7 600,201.0 620,209.3 640,216.7 660,223.4 680,229.3 700,234.7 720,239.4 740,243.7 760,247.5 780,250.9 800,254.0 800,40.0 820,65.2 840,87.8" fill="none" stroke="#2a8a5a" stroke-width="6" stroke-linejoin="round"/>
+      <line x1="400" y1="30" x2="400" y2="280" stroke="#2a8a5a" stroke-width="2" stroke-dasharray="4,6"/>
+      <line x1="800" y1="30" x2="800" y2="280" stroke="#2a8a5a" stroke-width="2" stroke-dasharray="4,6"/>
+      <g font-size="24" fill="#4a5880" text-anchor="middle">
+        <text x="60"  y="314">1</text>
+        <text x="440" y="314">20</text>
+        <text x="840" y="314">40</text>
+      </g>
+      <g font-size="24" font-weight="700" fill="#2a8a5a" text-anchor="middle">
+        <text x="400" y="20">re-anchor</text>
+        <text x="800" y="20">re-anchor</text>
+      </g>
+    </svg>
+  </div>
+  <aside class="notes">
+    Two fixes here. The first is simple: any constraint that needs to hold for the entire conversation should be the first message, or part of the first message, not message 3. Constraints introduced mid-conversation start at a signal disadvantage. Put them first, before anything else has had a chance to dilute them.
+
+    The second fix is the re-anchor. In conversations that run past 15-20 messages, periodically send one message that restates the key constraints and the current goal. "Reminding you: we're not using exceptions for flow control. Python 3.9 target. Goal is still X." This is not redundant. This is maintenance. You're deliberately refreshing the signal weight of the constraints that matter.
+
+    Here's the detection heuristic for when you need to re-anchor: you've written some version of "remember, we said..." more than once. That's not a comprehension failure on the LLM's part. It's a signal strength failure. The fix isn't to correct more clearly — the fix is to re-anchor. There's a difference between "the model doesn't understand my constraint" and "my constraint has been diluted by context mass." The second one is fixed by re-anchoring, not by phrasing the correction more forcefully.
+
+    And I want to call out a framing shift here. The re-anchor is also useful for you. Every 15-20 messages is a good time to ask yourself whether the constraints you set at message 3 still reflect what you actually want. Context evolves. You're allowed to update your constraints. The re-anchor is a forcing function for that.
+  </aside>
+</div>
+
+
+<!-- ═══ FAILURE MODE 3: GOALS BLEEDING ═══
+     The overlap is a muddy mix of both colors: committed to neither. -->
+<div class="slide orange" id="s11">
+  <div class="section-label">Failure 3</div>
+  <div class="slide-body">
+    <h2>Goals bleed together</h2>
+    <svg class="viz" viewBox="0 0 900 400">
+      <defs>
+        <clipPath id="s11-left"><circle cx="350" cy="200" r="175"/></clipPath>
+        <pattern id="s11-hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="14" height="14" fill="#9a8574"/>
+          <line x1="0" y1="0" x2="0" y2="14" stroke="#7d6a5c" stroke-width="6"/>
+        </pattern>
+      </defs>
+      <circle cx="350" cy="200" r="175" fill="#c9d6f4"/>
+      <circle cx="550" cy="200" r="175" fill="#f6d2c0"/>
+      <circle cx="550" cy="200" r="175" fill="url(#s11-hatch)" clip-path="url(#s11-left)"/>
+      <circle cx="350" cy="200" r="175" fill="none" stroke="#2a5fd4" stroke-width="4"/>
+      <circle cx="550" cy="200" r="175" fill="none" stroke="#c95f2e" stroke-width="4"/>
+      <text x="260" y="212" text-anchor="middle" font-size="36" font-weight="700" fill="#2a5fd4">Explore</text>
+      <text x="645" y="212" text-anchor="middle" font-size="36" font-weight="700" fill="#c95f2e">Implement</text>
+      <text x="450" y="222" text-anchor="middle" font-size="64" font-weight="700" fill="white">?</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The third failure mode is goals bleeding into each other. You start exploring an unfamiliar codebase — "what does this function do, what's the intent here, what would break if we changed it?" Great. Exploration mode. But then you see something that seems worth fixing right now, and you ask the LLM to rewrite it. And now you're in implementation mode. In the same conversation. With the same framing.
+
+    The result is responses that are half-explanation and half-suggestion, uncommitted to either register. The LLM doesn't know whether you want to understand the system or change it, so it tries to do both and does neither very well. The explanations come with caveats about implementation. The suggestions come with qualifications about "you might want to consider." It hedges because the framing is mixed.
+
+    There's a related version of this with brainstorming and deciding. You ask it to brainstorm approaches to a problem. Good — you get a list of five options with tradeoffs. But then in the same conversation you say "ok, which one should we use?" And the LLM anchors on the ideas it already generated. It's not evaluating fresh — it's picking from the brainstorm with the same framing it used to generate it. You get a choice that's influenced by the brainstorm's framing, not an independent evaluation.
+
+    Two different modes of engagement. They should be two different conversations.
+  </aside>
+</div>
+
+
+<!-- ═══ FM3 FIX: MODE DECLARATION ═══
+     Four separate rooms, divided by conversation boundaries. -->
+<div class="slide orange" id="s12">
+  <div class="section-label">Fix 3</div>
+  <div class="slide-body">
+    <h2>Declare your mode</h2>
+    <svg class="viz" viewBox="0 0 900 300">
+      <g stroke="#9aa3bd" stroke-width="3" stroke-dasharray="10,8">
+        <line x1="232" y1="10" x2="232" y2="290"/>
+        <line x1="450" y1="10" x2="450" y2="290"/>
+        <line x1="668" y1="10" x2="668" y2="290"/>
+      </g>
+      <!-- Explore: magnifier -->
+      <rect x="30" y="30" width="180" height="240" rx="18" fill="#dde4f4" stroke="#2a5fd4" stroke-width="3"/>
+      <circle cx="110" cy="110" r="36" fill="none" stroke="#2a5fd4" stroke-width="10"/>
+      <line x1="136" y1="136" x2="166" y2="166" stroke="#2a5fd4" stroke-width="12" stroke-linecap="round"/>
+      <text x="120" y="240" text-anchor="middle" font-size="28" font-weight="700" fill="#2a5fd4">Explore</text>
+      <!-- Brainstorm: a burst of ideas -->
+      <rect x="250" y="30" width="182" height="240" rx="18" fill="#fbe6dc" stroke="#c95f2e" stroke-width="3"/>
+      <g fill="#c95f2e">
+        <circle cx="341" cy="120" r="20"/>
+        <circle cx="295" cy="85" r="11"/><circle cx="390" cy="90" r="13"/>
+        <circle cx="290" cy="160" r="12"/><circle cx="395" cy="160" r="10"/>
+        <circle cx="341" cy="62" r="9"/><circle cx="341" cy="180" r="9"/>
+      </g>
+      <text x="341" y="240" text-anchor="middle" font-size="28" font-weight="700" fill="#c95f2e">Brainstorm</text>
+      <!-- Decide: one checked option -->
+      <rect x="468" y="30" width="182" height="240" rx="18" fill="#ddf0e5" stroke="#2a8a5a" stroke-width="3"/>
+      <circle cx="559" cy="120" r="52" fill="#2a8a5a"/>
+      <path d="M533,120 L552,140 L588,100" stroke="white" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="559" y="240" text-anchor="middle" font-size="28" font-weight="700" fill="#2a8a5a">Decide</text>
+      <!-- Implement: a hammer -->
+      <rect x="686" y="30" width="184" height="240" rx="18" fill="#e8e2f8" stroke="#7050c8" stroke-width="3"/>
+      <rect x="772" y="95" width="16" height="100" rx="4" fill="#7050c8" transform="rotate(30,780,145)"/>
+      <rect x="738" y="70" width="84" height="38" rx="6" fill="#7050c8" transform="rotate(30,780,145)"/>
+      <text x="778" y="240" text-anchor="middle" font-size="28" font-weight="700" fill="#7050c8">Implement</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The fix is to declare your mode before you ask your first question. Four modes worth naming explicitly.
+
+    Exploring: you want to understand before you touch anything. The LLM should describe, explain, surface tradeoffs. Not suggest changes. If you tell it "I'm in exploration mode, I don't want suggestions yet," it can calibrate to that.
+
+    Brainstorming: you want options without evaluation. Tell it that. You're generating a possibility space, not choosing. If you don't tell it, it'll pre-evaluate and narrow for you, which defeats the purpose.
+
+    Deciding: you want a recommendation with a rationale. Not a list of five options. Not "it depends." A position with reasoning. Ask for that explicitly.
+
+    Implementing: the decision is made. You're executing, not reconsidering. Tell it that so it doesn't keep offering alternatives.
+
+    The bigger principle here: when you shift from one mode to another, start a new conversation. And carry forward only the conclusions — not the path. If your exploration conversation established that the bottleneck is in the query layer, start a new conversation with "we've determined the bottleneck is in the query layer. Now help me implement an index on user_id." The exploration conversation is done. This is an implementation conversation. Keep them separate.
+  </aside>
+</div>
+
+
+<!-- ═══ FAILURE MODE 4: CONTEXT SATURATION ═══
+     80% of the window is REST; REST tendrils reach into the GraphQL sliver. -->
+<div class="slide orange" id="s13">
+  <div class="section-label">Failure 4</div>
+  <div class="slide-body">
+    <h2>Can't change course</h2>
+    <svg class="viz" viewBox="0 0 900 300">
+      <rect x="50"  y="100" width="640" height="120" rx="10" fill="#2a5fd4"/>
+      <rect x="690" y="100" width="80"  height="120" fill="#b8bfd2"/>
+      <rect x="770" y="100" width="80"  height="120" fill="#f0855b"/>
+      <text x="370" y="176" text-anchor="middle" font-size="56" font-weight="700" fill="white">REST 80%</text>
+      <g stroke="#2a5fd4" stroke-width="7" fill="none" stroke-linecap="round">
+        <path d="M770,125 C790,120 800,140 820,132"/>
+        <path d="M770,160 C800,170 810,150 838,162"/>
+        <path d="M770,195 C786,200 800,186 815,196"/>
+      </g>
+      <line x1="810" y1="80" x2="810" y2="40" stroke="#c95f2e" stroke-width="3"/>
+      <text x="850" y="32" text-anchor="end" font-size="32" font-weight="700" fill="#c95f2e">GraphQL</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The fourth failure mode is the one that's most frustrating because it feels like you should be able to fix it with the right phrasing. You've been designing a REST API for 20 messages — resource modeling, HTTP verbs, status codes, pagination patterns. Good conversation. Then you realize you actually need to switch to GraphQL. So you say so.
+
+    And REST patterns keep creeping back. The LLM acknowledges the switch — sure, GraphQL — and then gives you a response shaped by REST thinking. You say "no, not like that, I mean the GraphQL way." It tries again. Closer but still influenced by the REST framing. You're writing "no, not like that" for the third time, and it's still not quite landing.
+
+    Here's what's happening: the context is saturated with REST. 80% of the conversation is REST content. Your GraphQL pivot is a small signal competing against a massive REST prior. You can't reason the model out of this through correction, because you're not dealing with a comprehension problem. You're dealing with an architectural problem. The context itself is wrong.
+
+    This is exactly what DDD describes when it talks about trying to translate between bounded contexts without an anti-corruption layer. The old model bleeds through because it's everywhere.
+  </aside>
+</div>
+
+
+<!-- ═══ FM4 FIX: PIVOTS ARE BOUNDARY EVENTS ═══
+     Left: patching the old window. Right: a fresh window that is all GraphQL. -->
+<div class="slide orange" id="s14">
+  <div class="section-label">Fix 4</div>
+  <div class="slide-body">
+    <h2>Pivots are boundary events</h2>
+    <svg class="viz" viewBox="0 0 900 320">
+      <rect x="30"  y="60" width="290" height="110" rx="10" fill="#2a5fd4"/>
+      <rect x="320" y="60" width="50"  height="110" fill="#f0855b"/>
+      <text x="175" y="130" text-anchor="middle" font-size="40" font-weight="700" fill="white">REST</text>
+      <text x="200" y="250" text-anchor="middle" font-size="36" font-weight="700" fill="#c95f2e">✗ correct</text>
+      <line x1="450" y1="20" x2="450" y2="300" stroke="#9aa3bd" stroke-width="4" stroke-dasharray="12,8"/>
+      <rect x="530" y="60" width="340" height="110" rx="10" fill="#f0855b"/>
+      <text x="700" y="130" text-anchor="middle" font-size="40" font-weight="700" fill="white">GraphQL</text>
+      <text x="700" y="250" text-anchor="middle" font-size="36" font-weight="700" fill="#2a8a5a">✓ replace</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The fix is to recognize pivots as context-boundary events, not corrections. "Let's switch to GraphQL" after 20 messages of REST is not asking the LLM to change its mind about something. It's asking it to replace its context. Those are fundamentally different operations. Corrections can work within a context. Context replacement requires a new context.
+
+    So the answer is: start a new conversation. And crucially, lead with the destination, not the journey. Don't open the new conversation with "we were designing a REST API but now we're switching to GraphQL." That just smuggles the REST context into the new conversation. Open it with: "We're building a GraphQL API. Schema-first design. Data layer is PostgreSQL. Resolvers in Python." That's your new context. That's where you start.
+
+    The REST conversation isn't wasted — you may have learned things from it. But carry forward only what's still true. The useful output of the REST conversation might be "we need pagination, we need auth at the resource level, we need versioning." Those are requirements that travel. The REST-specific modeling decisions don't travel. Leave them behind.
+
+    Detection: you've written "no, not like that" more than twice in a row. At that point, stop correcting. You are not going to fix this through better phrasing. Start fresh.
+  </aside>
+</div>
+
+
+<!-- ═══ PRACTICES OVERVIEW ═══ -->
+<div class="slide green" id="s15">
+  <div class="section-label">Practices</div>
+  <div class="slide-body">
+    <h2>Four practices</h2>
+    <svg class="viz" viewBox="0 0 900 280">
+      <g fill="#ddf0e5" stroke="#2a8a5a" stroke-width="4">
+        <circle cx="112" cy="110" r="80"/>
+        <circle cx="337" cy="110" r="80"/>
+        <circle cx="562" cy="110" r="80"/>
+        <circle cx="787" cy="110" r="80"/>
+      </g>
+      <!-- charter: a document -->
+      <rect x="82" y="70" width="60" height="80" rx="6" fill="white" stroke="#2a8a5a" stroke-width="4"/>
+      <g stroke="#2a8a5a" stroke-width="4"><line x1="94" y1="92" x2="130" y2="92"/><line x1="94" y1="110" x2="130" y2="110"/><line x1="94" y1="128" x2="120" y2="128"/></g>
+      <!-- one domain: a single boundary -->
+      <rect x="302" y="75" width="70" height="70" rx="10" fill="none" stroke="#2a8a5a" stroke-width="5" stroke-dasharray="10,6"/>
+      <circle cx="337" cy="110" r="14" fill="#2a8a5a"/>
+      <!-- handoff: a dot crossing a line -->
+      <line x1="562" y1="62" x2="562" y2="158" stroke="#2a8a5a" stroke-width="4" stroke-dasharray="8,6"/>
+      <line x1="520" y1="110" x2="596" y2="110" stroke="#2a8a5a" stroke-width="5"/>
+      <polygon points="592,98 612,110 592,122" fill="#2a8a5a"/>
+      <circle cx="530" cy="110" r="12" fill="#2a8a5a"/>
+      <!-- anti-corruption: a shield -->
+      <path d="M787,66 L830,82 C830,120 815,145 787,158 C759,145 744,120 744,82 Z" fill="#2a8a5a"/>
+      <g font-size="26" font-weight="700" fill="#1a5040" text-anchor="middle">
+        <text x="112" y="240">Charter</text>
+        <text x="337" y="240">One domain</text>
+        <text x="562" y="240">Handoff</text>
+        <text x="787" y="240">Anti-corruption</text>
+      </g>
+    </svg>
+  </div>
+  <aside class="notes">
+    I've been naming fixes as I went through the failure modes, but I want to collect them here as a set of six practices you can use deliberately. I've already covered the Mode Declaration and the Re-Anchor. Let me walk through the other four with a bit more depth.
+
+    The reason I want to name these as practices rather than just tips is that I think framing matters here. These aren't workarounds for a bad tool. They're the same discipline that makes you a good collaborator in any bounded context — with a human team, with an external API, with a documentation system. The LLM is a collaborator with its own domain model, and you need to manage the boundary between your model and its model.
+
+    That framing, I think, is more durable than a list of tips. The tips will evolve as the tooling evolves. The boundary discipline is always relevant.
+  </aside>
+</div>
+
+
+<!-- ═══ THE CONVERSATION CHARTER ═══ -->
+<div class="slide green" id="s16">
+  <div class="section-label">Practice 1</div>
+  <div class="slide-body">
+    <h2>Conversation charter</h2>
+    <svg class="viz" viewBox="0 0 900 360">
+      <rect x="200" y="20" width="440" height="320" rx="16" fill="white" stroke="#2a8a5a" stroke-width="4"/>
+      <!-- scope: a dashed boundary -->
+      <rect x="235" y="50" width="70" height="56" rx="8" fill="none" stroke="#2a8a5a" stroke-width="5" stroke-dasharray="9,6"/>
+      <text x="335" y="91" font-size="34" font-weight="700" fill="#0e1420">Scope</text>
+      <!-- vocabulary: term = meaning -->
+      <rect x="235" y="150" width="70" height="56" rx="8" fill="#ddf0e5"/>
+      <text x="270" y="190" text-anchor="middle" font-size="40" font-weight="700" fill="#2a8a5a">=</text>
+      <text x="335" y="191" font-size="34" font-weight="700" fill="#0e1420">Vocabulary</text>
+      <!-- mode: a dial -->
+      <circle cx="270" cy="278" r="30" fill="none" stroke="#2a8a5a" stroke-width="5"/>
+      <line x1="270" y1="278" x2="290" y2="258" stroke="#2a8a5a" stroke-width="6" stroke-linecap="round"/>
+      <text x="335" y="291" font-size="34" font-weight="700" fill="#0e1420">Mode</text>
+      <!-- stopwatch -->
+      <circle cx="760" cy="180" r="70" fill="#ddf0e5" stroke="#2a8a5a" stroke-width="5"/>
+      <rect x="748" y="96" width="24" height="16" fill="#2a8a5a"/>
+      <text x="760" y="196" text-anchor="middle" font-size="42" font-weight="700" fill="#2a8a5a">30s</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The Conversation Charter is the most high-leverage practice in this list. It's three things, written at the start of any non-trivial conversation.
+
+    First: scope. What system, module, or problem are we working in? "We are working on the authentication module of a Python Flask app." This orients everything. It's the bounded context name.
+
+    Second: vocabulary. Which terms in this conversation could mean multiple things? "In this conversation, 'token' means a JWT — not a payment token." You don't need to define every term. Just the ones that could go wrong.
+
+    Third: mode. Are we exploring, brainstorming, deciding, or implementing? "We are designing, not implementing yet." This tells the LLM what register to respond in.
+
+    Three sentences. Maybe four. Thirty seconds. And then you ask your question.
+
+    I want to be explicit about what this practice actually is. It's not a prompting trick. It's a bounded context definition. You are saying: here is the boundary. Here is the vocabulary within it. Here is the purpose of this collaboration. You are doing domain-driven design with your conversation. The fact that it happens to make LLM interactions much more productive is a consequence, not the goal.
+  </aside>
+</div>
+
+
+<!-- ═══ ONE CONVERSATION, ONE DOMAIN ═══
+     The tangle stays in A; only the green conclusion crosses. -->
+<div class="slide green" id="s17">
+  <div class="section-label">Practice 2</div>
+  <div class="slide-body">
+    <h2>One conversation, one domain</h2>
+    <svg class="viz" viewBox="0 0 900 360">
+      <rect x="30" y="30" width="350" height="300" rx="16" fill="#eef1fb" stroke="#2a5fd4" stroke-width="3"/>
+      <text x="205" y="76" text-anchor="middle" font-size="30" font-weight="700" fill="#2a5fd4">Research</text>
+      <path d="M70,140 C120,100 150,220 200,150 S260,110 290,190 S180,280 120,230 S100,170 160,200 S300,260 330,230"
+            stroke="#9aa3bd" stroke-width="4" fill="none"/>
+      <circle cx="320" cy="140" r="16" fill="#2a8a5a"/>
+      <line x1="450" y1="20" x2="450" y2="340" stroke="#9aa3bd" stroke-width="4" stroke-dasharray="12,8"/>
+      <rect x="520" y="30" width="350" height="300" rx="16" fill="#fbe6dc" stroke="#c95f2e" stroke-width="3"/>
+      <text x="695" y="76" text-anchor="middle" font-size="30" font-weight="700" fill="#c95f2e">Implement</text>
+      <circle cx="580" cy="160" r="16" fill="#2a8a5a"/>
+      <g stroke="#c95f2e" stroke-width="6" stroke-linecap="round">
+        <line x1="620" y1="160" x2="820" y2="160"/>
+        <line x1="580" y1="210" x2="820" y2="210"/>
+        <line x1="580" y1="260" x2="760" y2="260"/>
+      </g>
+      <path d="M338,140 C400,90 500,90 562,150" stroke="#2a8a5a" stroke-width="5" fill="none"/>
+      <polygon points="552,136 568,160 572,132" fill="#2a8a5a"/>
+      <rect x="370" y="74" width="160" height="34" rx="17" fill="white"/>
+      <text x="450" y="99" text-anchor="middle" font-size="24" font-weight="700" fill="#2a8a5a">conclusions</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    The second practice follows directly from the charter. Split conversations the way you'd split bounded contexts. Research and implementation are different domains — separate conversations. Exploration and rewriting are different domains — separate conversations. Brainstorming and deciding are different domains — separate conversations.
+
+    I know this feels like it will slow you down. It won't. What will slow you down is spending 20 minutes arguing with a saturated context. A fresh conversation with a clean charter is faster than five corrections in a confused one.
+
+    The key reframe here: starting a new conversation is not losing context. It's maintaining integrity. You are choosing what crosses the boundary deliberately, just like the DDD anti-corruption layer — rather than letting everything bleed across implicitly.
+
+    The useful question to ask yourself at any point where you feel yourself pivoting: "Am I in a new domain now?" If the answer is yes — if you've shifted from understanding to building, from generating options to picking one, from the old architecture to the new one — that's a new conversation. Stop and start fresh. It takes ten seconds to open a new window. The charter takes 30 more. You're at net positive within two messages.
+  </aside>
+</div>
+
+
+<!-- ═══ CARRY-ONLY-CONCLUSIONS HANDOFF ═══
+     A tangled path with dead ends goes into the filter; three clean bars come out. -->
+<div class="slide green" id="s18">
+  <div class="section-label">Practice 3</div>
+  <div class="slide-body">
+    <h2>Carry only conclusions</h2>
+    <svg class="viz" viewBox="0 0 900 340">
+      <path d="M40,170 C80,60 140,280 190,150 S250,60 280,170 S220,260 170,240 M190,150 L150,90 M280,170 L320,260"
+            stroke="#9aa3bd" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <g fill="#c95f2e" font-size="28" font-weight="700" text-anchor="middle">
+        <text x="150" y="80">✗</text><text x="325" y="290">✗</text><text x="165" y="268">✗</text>
+      </g>
+      <polygon points="380,70 520,70 470,160 470,270 430,270 430,160" fill="#ddf0e5" stroke="#2a8a5a" stroke-width="4"/>
+      <g fill="#2a8a5a">
+        <rect x="600" y="100" width="240" height="34" rx="17"/>
+        <rect x="600" y="155" width="240" height="34" rx="17"/>
+        <rect x="600" y="210" width="240" height="34" rx="17"/>
+      </g>
+      <text x="190" y="330" text-anchor="middle" font-size="30" fill="#9aa3bd" font-weight="700">journey</text>
+      <text x="720" y="330" text-anchor="middle" font-size="30" fill="#2a8a5a" font-weight="700">destination</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    When you close one conversation and open another, the question is: what do you carry forward? The Carry-Only-Conclusions Handoff answers that.
+
+    Write 2-4 bullet points: the decisions that were made, the constraints that still apply, the direction that's been set. "Previous conversation established: the bottleneck is in the query layer, we're adding an index on user_id, we're not touching the ORM. Build from here." That's the handoff.
+
+    What you deliberately exclude: the reasoning, the alternatives you considered, the wrong turns, the exploration. Those belong to the old conversation. They don't cross the boundary.
+
+    This is exactly what DDD calls context-mapping — the explicit, deliberate translation of concepts from one bounded context to another. In DDD, the context map is a formal artifact that the teams maintain. Here, it's a three-line block at the top of a new conversation. The principle is identical.
+
+    And this has a nice side effect: it forces you to be clear about what was actually decided. If you can't write the conclusions in 3-4 bullets, you may not have actually finished the last conversation. That's valuable information — sometimes the blocker isn't the implementation, it's that you haven't actually made the decision yet.
+  </aside>
+</div>
+
+
+<!-- ═══ ANTI-CORRUPTION LAYER MOMENT ═══
+     Two failed corrections, a stop, then a fresh boundary. -->
+<div class="slide green" id="s19">
+  <div class="section-label">Practice 4</div>
+  <div class="slide-body">
+    <h2>The third-time rule</h2>
+    <svg class="viz" viewBox="0 0 900 300">
+      <circle cx="110" cy="130" r="70" fill="#fbe6dc" stroke="#c95f2e" stroke-width="4"/>
+      <text x="110" y="152" text-anchor="middle" font-size="64" font-weight="700" fill="#c95f2e">✗</text>
+      <circle cx="300" cy="130" r="70" fill="#fbe6dc" stroke="#c95f2e" stroke-width="4"/>
+      <text x="300" y="152" text-anchor="middle" font-size="64" font-weight="700" fill="#c95f2e">✗</text>
+      <polygon points="461,60 519,60 560,101 560,159 519,200 461,200 420,159 420,101" fill="#c0392b"/>
+      <rect x="445" y="118" width="90" height="24" rx="4" fill="white"/>
+      <g font-size="30" fill="#4a5880" text-anchor="middle" font-weight="700">
+        <text x="110" y="250">1</text><text x="300" y="250">2</text><text x="490" y="250">3</text>
+      </g>
+      <line x1="585" y1="130" x2="640" y2="130" stroke="#2a8a5a" stroke-width="6"/>
+      <polygon points="636,116 660,130 636,144" fill="#2a8a5a"/>
+      <rect x="680" y="50" width="190" height="160" rx="16" fill="#ddf0e5" stroke="#2a8a5a" stroke-width="5" stroke-dasharray="12,8"/>
+      <text x="775" y="145" text-anchor="middle" font-size="40" font-weight="700" fill="#2a8a5a">new</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    I've already named this one in the failure modes, but it deserves its own practice slot because it's the one people most often try to solve by trying harder.
+
+    Here's the situation: you've corrected the same misunderstanding three times. Different phrasing each time. Still not landing. The natural impulse is to try one more correction, more carefully worded. Don't.
+
+    In domain-driven design, the anti-corruption layer is the mechanism that prevents one bounded context's model from leaking into another. It's a translation layer at the boundary. And the reason it exists is that some vocabulary genuinely cannot be translated — it can only be replaced. There's no good way to map the Sales "Customer" onto the Shipping "Customer" because they're fundamentally different objects. The anti-corruption layer prevents you from even trying.
+
+    When you're writing the same correction for the third time, you're experiencing this. The correction isn't sticking because you're asking the model to translate between two incompatible framings within the same saturated context. There's no translation path. The only fix is a new boundary.
+
+    The third time rule: if you've corrected the same thing three times and it hasn't landed, stop. Start a new conversation. Lead with where you want to be, not with where you came from.
+  </aside>
+</div>
+
+
+<!-- ═══ WHERE LLMS EXCEL ═══
+     Four small, tightly closed boxes: already-bounded tasks. -->
+<div class="slide purple" id="s20">
+  <div class="section-label">Flip Side</div>
+  <div class="slide-body">
+    <h2>Where LLMs shine</h2>
+    <svg class="viz" viewBox="0 0 900 320">
+      <g fill="#e8e2f8" stroke="#7050c8" stroke-width="6">
+        <rect x="40"  y="20"  width="390" height="130" rx="12"/>
+        <rect x="470" y="20"  width="390" height="130" rx="12"/>
+        <rect x="40"  y="180" width="390" height="130" rx="12"/>
+        <rect x="470" y="180" width="390" height="130" rx="12"/>
+      </g>
+      <g font-size="34" font-weight="700" fill="#3a2a80" text-anchor="middle">
+        <text x="235" y="98">Python → TypeScript</text>
+        <text x="665" y="98" font-family="'Fira Code','Courier New',monospace">/^\d{3}$/</text>
+        <text x="235" y="258"><tspan font-family="'Fira Code','Courier New',monospace" fill="#7050c8">"""</tspan> docstring</text>
+        <text x="665" y="258">SQL style</text>
+      </g>
+    </svg>
+  </div>
+  <aside class="notes">
+    Here's the useful flip side of this whole framework. If bounded context discipline is what makes LLM work coherent, then this framing tells us exactly where LLMs are most useful: tasks that are naturally bounded. Tasks where the domain is tight and well-defined, the vocabulary is unambiguous, and the success condition is clear.
+
+    Convert this Python function to TypeScript. The domain is the function. The vocabulary is Python and TypeScript. The success condition is: a TypeScript function that does the same thing. There's nothing to negotiate. You don't need a charter for this. Just ask.
+
+    Write a regex that matches this format. The domain is the format. The success condition is verifiable — does the regex match the examples? No ambiguity in "customer" here.
+
+    These are not just good LLM tasks. They're tasks where you get almost all of the benefit with almost none of the context discipline overhead. The domain is already bounded before you open the conversation.
+
+    And I want to be explicit: this is why one-shot LLM uses feel so satisfying compared to long, evolving conversations. It's not that the model is better at short tasks. It's that short tasks are more likely to be naturally bounded. The frustration comes from trying to do long, multi-domain work with the same interface.
+  </aside>
+</div>
+
+
+<!-- ═══ THE 2x2 ═══
+     Axes run from blurred (fuzzy) to sharp (clear). The struggle quadrant is
+     emphasised; the sweet spot is the calm green one. -->
+<div class="slide purple" id="s21">
+  <div class="section-label">Flip Side</div>
+  <div class="slide-body">
+    <h2>Where they struggle</h2>
+    <svg class="viz" viewBox="0 0 900 440">
+      <defs><filter id="s21-blur"><feGaussianBlur stdDeviation="4"/></filter></defs>
+      <rect x="150" y="20"  width="320" height="180" rx="10" fill="#fbe6dc"/>
+      <rect x="480" y="20"  width="320" height="180" rx="10" fill="#ddf0e5"/>
+      <rect x="150" y="210" width="320" height="180" rx="10" fill="#7050c8"/>
+      <rect x="480" y="210" width="320" height="180" rx="10" fill="#dde4f4"/>
+      <g font-size="32" font-weight="700" text-anchor="middle">
+        <text x="310" y="120" fill="#c95f2e">risky</text>
+        <text x="640" y="120" fill="#2a8a5a">sweet spot</text>
+        <text x="310" y="312" fill="white">discipline</text>
+        <text x="640" y="312" fill="#2a5fd4">structure</text>
+      </g>
+      <!-- x axis: domain, fuzzy to tight -->
+      <circle cx="160" cy="418" r="12" fill="#4a5880" filter="url(#s21-blur)"/>
+      <line x1="180" y1="418" x2="770" y2="418" stroke="#4a5880" stroke-width="3"/>
+      <circle cx="790" cy="418" r="12" fill="#4a5880"/>
+      <text x="475" y="408" text-anchor="middle" font-size="24" fill="#4a5880">domain</text>
+      <!-- y axis: success condition, fuzzy (bottom) to clear (top) -->
+      <circle cx="110" cy="380" r="12" fill="#4a5880" filter="url(#s21-blur)"/>
+      <line x1="110" y1="360" x2="110" y2="50" stroke="#4a5880" stroke-width="3"/>
+      <circle cx="110" cy="30" r="12" fill="#4a5880"/>
+      <text x="90" y="205" text-anchor="middle" font-size="24" fill="#4a5880" transform="rotate(-90,90,205)">success</text>
+    </svg>
+  </div>
+  <aside class="notes">
+    Here's the 2x2 that I think captures the relationship cleanly. Two axes: domain clarity on the horizontal — how tight and well-defined is the problem domain — and success condition clarity on the vertical — how clearly can you evaluate the output?
+
+    Top right: tight domain, clear success condition. This is the LLM sweet spot. Regex, type conversion, docstring generation, test scaffolding. Go here without hesitation.
+
+    Top left: fuzzy domain, clear success condition. This is risky. You have a clear idea of what the output should look like, but the domain hasn't been established. The model will generate something that looks right and isn't. It fills the domain vacuum with confidence. This is where hallucination lives.
+
+    Bottom right: tight domain, fuzzy success condition. Good with structure. Refactoring to a pattern, style conformance, code review. You need iteration but the domain is well-bounded — the context discipline work is lighter.
+
+    Bottom left: fuzzy domain, fuzzy success condition. Architecture design, system exploration, multi-domain work. These tasks require the most context discipline, and they're also the tasks where LLMs are most often used carelessly. Not impossible — just expensive in context management overhead. The domain is being discovered as you go.
+
+    The corollary for tool selection: if a task is in the top right, LLMs are great — even for one-shot uses. If it's in the bottom left, the LLM isn't the bottleneck. Your ability to define the context is.
+  </aside>
+</div>
+
+
+<!-- ═══ CLOSE ═══ -->
+<div class="slide blue" id="s22">
+  <div class="section-label">Close</div>
+  <div class="slide-body" style="align-items:flex-start">
+    <div class="cursor-box" style="margin-bottom:1.5rem"><span class="blink-cursor">▊</span></div>
+    <h2 class="close-line">The cursor isn't a context. <span class="soft">It just looks like one.</span></h2>
+  </div>
+  <aside class="notes">
+    I want to close where I started — with the blinking cursor.
+
+    The cursor is a UI affordance. It was put there by designers who wanted you to feel invited to type. And it works. It's inviting. But it doesn't say anything about the coherence of what's in the context. It doesn't tell you whether the vocabulary is established. It doesn't warn you when you've crossed a domain boundary. It doesn't surface when your constraints are losing signal. It just blinks.
+
+    The interface looks like an unlimited, coherent context. It isn't. It's a window with weight and saturation and vocabulary drift and mode confusion, just like any other collaborative medium. The DDD practitioners figured this out about large codebases and large teams decades ago. The same discipline applies here.
+
+    The practices I've given you today aren't tricks to manipulate a tool. They're the same practices that make any complex collaborative work coherent: scope your context, establish your vocabulary, declare your mode, manage your boundaries explicitly. The fact that your collaborator is a language model doesn't change the principle.
+
+    And the flip side is equally important. This framing tells you where to lean in with confidence. Tight domain, clear success condition — go. Don't over-engineer the prompt. Don't add elaborate context. Just ask. The tool is genuinely good there.
+
+    The cursor isn't a context. But you can be.
+
+    Thank you.
+  </aside>
+</div>
+
+<div class="slide blue" id="s22b">
+  <div class="slide-body" style="align-items:center;justify-content:center">
+    <img src="agentic-coding-live.png" alt="Agentic coding, live" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 4px 24px rgba(0,0,0,0.12)">
+  </div>
+  <aside class="notes"></aside>
+</div>
+
+<div class="slide" id="s23">
+  <div style="margin:auto;text-align:center">
+    <p style="font-size:2rem;color:#2a3050;font-family:monospace;letter-spacing:0.03em;margin:0">chelsea@chelseatroy.com</p>
+    <img src="speaker-page-qr.png" alt="QR code" style="display:block;margin:1.5rem auto 0;width:250px;height:250px">
+  </div>
+  <aside class="notes"></aside>
+</div>
+
+<div id="slide-time"></div>
+
+<div id="notes-panel">
+  <div id="notes-controls">
+    <button onclick="adjustNotesFontSize(-2)">A−</button>
+    <button onclick="adjustNotesFontSize(2)">A+</button>
+  </div>
+  <div id="notes-content"></div>
+</div>
+
+<!-- ─── NAVIGATION ─────────────────────────────────────── -->
+<div id="nav">
+  <button onclick="goTo(current-1)">← prev</button>
+  <span id="counter">1 / 26</span>
+  <button onclick="goTo(current+1)">next →</button>
+  <button id="notes-btn" onclick="toggleNotes()" title="Toggle speaking notes (N)">notes [N]</button>
+</div>
+
+<script src="../../mechanics/mechanics.js" defer></script>
+</body>
+</html>

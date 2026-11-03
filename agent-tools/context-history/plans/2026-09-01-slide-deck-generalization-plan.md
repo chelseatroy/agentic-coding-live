@@ -197,3 +197,19 @@ output); full suite (25/25) green.
   concepts and help people understand them, using things like color, shape,
   size, and juxtaposition. Next session: think about how this tool could
   better realize that vision when it's used to generate slide decks.
+  *Outcome 2026-11-03:* see the next item.
+- **December session: re-inject nuance and information density into the
+  instructive visuals** (raised by Chelsea 2026-11-03, end of session five).
+  Session five ended with three versions of the deck:
+  1. `decks/unbounded-contexts`: the original, used all along.
+  2. `decks/unbounded-contexts-visual`: rebuilt after adding the 15-word
+     budget to `build.js`.
+  3. `decks/unbounded-contexts-instructive`: rebuilt by following
+     `agent-tools/processes/making_slides.md` (brief first, then build).
+
+  The group agreed that the visuals in versions 2 and 3 still don't capture
+  the nuance and information density we want from instructive
+  visualizations. Chelsea told the group the next session would look at more
+  nuanced ways to bring that back into the slides. **Chelsea and Claude will
+  brainstorm what to demonstrate a couple of days before the December
+  session.**
