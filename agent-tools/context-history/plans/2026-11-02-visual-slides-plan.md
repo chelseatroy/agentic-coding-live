@@ -1,6 +1,17 @@
 # Plan: Making generated slides visual, not wordy
 
-Status: **drafted, awaiting Chelsea's confirmation; not yet implemented**
+Status (end of session five, 2026-11-03):
+- **Part 1 (word budget): done**, commit 7840dbe.
+- **Part 2 (visual building blocks): not done.** Carried forward to December.
+- **Part 3 (brief before building): done.** `agent-tools/processes/making_slides.md`
+  (first draft) was used to write `decks/unbounded-contexts-instructive/brief.md`
+  and build that deck. The `CLAUDE.md` pointer was added; the template
+  `brief.md` stub was not.
+- **Part 4 (screenshot critique): not done** as an automated step. Claude
+  screenshotted slides by hand to check the instructive deck.
+- **Outcome:** the group agreed that the visual and instructive decks still
+  lack the nuance and information density wanted. Next steps are in the
+  December item of `2026-09-01-slide-deck-generalization-plan.md`.
 Follows: the "Session five" item in `2026-09-01-slide-deck-generalization-plan.md`
 Decision recorded: 2026-11-02 (brainstorm the day before session five)
 

@@ -202,8 +202,9 @@ Unchanged.
   arrow across, **anti-corruption** is a gate on the boundary.
 - **Highlight:** all four sit on the boundary.
 - **Words:** ~7.
-- **Note:** these notes say "six practices", but the slide and the deck have
-  four. The notes are unchanged as instructed. Flagging it.
+- **Note:** the notes say "six practices". That's consistent: two (mode
+  declaration, re-anchor) were covered earlier, and this slide holds "the
+  other four".
 
 ### s16: The Conversation Charter
 - **Claim:** Three sentences (scope, vocabulary, mode) define a bounded context
