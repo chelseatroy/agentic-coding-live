@@ -7,8 +7,8 @@ Status (end of session five, 2026-11-03):
   (first draft) was used to write `decks/unbounded-contexts-instructive/brief.md`
   and build that deck. The `CLAUDE.md` pointer was added; the template
   `brief.md` stub was not.
-- **Part 4 (screenshot critique): not done** as an automated step. Claude
-  screenshotted slides by hand to check the instructive deck.
+- **Part 4 (screenshot critique): dropped** (Chelsea, 2026-11-03). See the
+  note under Part 4 below.
 - **Outcome:** the group agreed that the visual and instructive decks still
   lack the nuance and information density wanted. Next steps are in the
   December item of `2026-09-01-slide-deck-generalization-plan.md`.
@@ -127,6 +127,15 @@ regression guards.
 
 Playwright screenshots each built slide. Claude critiques the screenshots against
 the brief ("does the visual show the claim without reading?") and revises.
+
+**Dropped 2026-11-03, not carried to December.** Screenshot review does catch
+rendering bugs: in session five it found missing arrowheads, an overlapping
+label, and crossing leader lines. But it's weak as a quality judge. The same
+model grades its own work and shares its blind spots, and research on LLM
+self-correction without outside feedback is mixed at best. In session five,
+the screenshot review didn't flag the density problem the group saw right
+away. Quality signals have to come from outside the model: reference slides,
+density targets in the brief, or Chelsea's written critique.
 
 ## Suggested session order
 
