@@ -213,3 +213,26 @@ output); full suite (25/25) green.
   nuanced ways to bring that back into the slides. **Chelsea and Claude will
   brainstorm what to demonstrate a couple of days before the December
   session.**
+
+  *Brainstorm outcome 2026-11-27:* the session is 2026-12-01, the final one,
+  and runs 2 hours.
+  - **Diagnosis:** the word budget taught "fewer words = less information."
+    Versions 2 and 3 pass it with zero warnings and are still thin. On `s3`
+    ("Same word. Three different models."), the original's 52 "words" are
+    mostly field names: data, not prose. Quality signals have to come from
+    outside the model.
+  - **Target:** one slide, `s3`, not the whole deck.
+  - **Arc:**
+    1. Reference slides (supplied by Chelsea) → name their techniques.
+    2. Add a density target to the brief in `making_slides.md`: variables
+       encoded, plus a micro/macro reading.
+    3. Rebuild `s3` as version 4.
+    4. The room critiques it; general critiques become rules in
+       `making_slides.md`.
+    5. Series retrospective.
+  - **Stretch:** step-by-step reveal in `mechanics.js`, built test-first.
+  - **References:** in `references/`, which is gitignored (`3ee28cc`). The
+    files are an ML Ops tools matrix and its legend, a trimmed
+    model-monitoring pipeline deck, and a data visualization talk.
+  - **Open:** should field names count toward the word budget? A per-slide
+    budget (`data-words="40"`) is still unresolved from the session-five plan.
