@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fixture Deck Render</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="../../../mechanics/mechanics.css">
+</head>
+<body>
+
+<!-- No section labels: their bottom border would show in the text-hidden image. -->
+<div class="slide active" id="s-text">
+  <h2>Only HTML text on this slide</h2>
+  <p>A second line of plain text.</p>
+  <aside class="notes">Notes are never rendered.</aside>
+</div>
+
+<div class="slide" id="s-svg-text">
+  <svg viewBox="0 0 400 200" width="800" height="400">
+    <text x="20" y="100" font-size="40">Only SVG text</text>
+  </svg>
+  <aside class="notes">Notes are never rendered.</aside>
+</div>
+
+<div class="slide" id="s-shape">
+  <svg viewBox="0 0 400 200" width="800" height="400">
+    <rect x="50" y="50" width="300" height="100" fill="#d4572a"></rect>
+  </svg>
+  <aside class="notes">Notes are never rendered.</aside>
+</div>
+
+<div id="slide-time"></div>
+
+<div id="notes-panel">
+  <div id="notes-controls">
+    <button onclick="adjustNotesFontSize(-2)">A-</button>
+    <button onclick="adjustNotesFontSize(2)">A+</button>
+  </div>
+  <div id="notes-content"></div>
+</div>
+
+<div id="nav">
+  <button onclick="goTo(current-1)">&larr; prev</button>
+  <span id="counter">1 / 3</span>
+  <button onclick="goTo(current+1)">next &rarr;</button>
+  <button id="notes-btn" onclick="toggleNotes()" title="Toggle speaking notes (N)">notes [N]</button>
+</div>
+
+<script src="../../../mechanics/mechanics.js" defer></script>
+</body>
+</html>

@@ -181,6 +181,11 @@ the spot being discussed.
 3. **Build** the slides from the brief. Put the explanation in `aside.notes`.
 4. **Check** each slide against the tests above. Run the build and read the
    word-budget warnings.
+5. **Glance review.** Follow `agent-tools/processes/glance_review.md`: render
+   the slides with `agent-tools/scripts/render-slides.js`, have a reviewer that
+   has seen only the screenshots record its first glance (Pass A), then compare
+   what it saw against the brief (Pass B). Show Chelsea the results. She
+   decides which fixes to make. At most two review rounds.
 
 ## Open questions
 
