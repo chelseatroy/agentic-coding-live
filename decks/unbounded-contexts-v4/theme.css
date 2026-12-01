@@ -1,0 +1,27 @@
+:root {
+  --bg: #f0f2f8;
+  --text: #1a1e30;
+  --slide-bg: #ffffff;
+  --accent: #6a7390;
+  --nav-bg: rgba(240,242,248,0.92);
+  --nav-border: #b0bcd8;
+  --nav-text: #4a5880;
+  --counter-text: #7080a8;
+  --timer-text: rgba(0,0,0,0.18);
+
+  /* Context hues: hue always means "which context" (domain, meaning or mode).
+     Okabe-Ito colorblind-safe set. */
+  --ctx-1: #0072B2;
+  --ctx-2: #E69F00;
+  --ctx-3: #009E73;
+  --ctx-4: #CC79A7;
+  --ctx-5: #56B4E9;
+  --ctx-6: #D55E00;
+  /* Seventh context (Paul Tol olive): Okabe-Ito has only six hues. */
+  --ctx-7: #999933;
+
+  /* Everything that isn't the point of the slide. */
+  --quiet: #c9cedb;
+  --quiet-light: #e8ebf2;
+  --muted: #6a7390;
+}
